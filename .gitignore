@@ -1,0 +1,3 @@
+# Ignorar la carpeta aws y todos los archivos .zip
+aws/
+*.zip
