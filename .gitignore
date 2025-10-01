@@ -2,3 +2,4 @@
 aws/
 *.zip
 infra.yml
+README.md
