@@ -20,18 +20,18 @@ Parameters:
     Description: Tipo de instancia EC2.
   InstanceName:
     Type: String
-    Default: gabriel-awshero
+    Default: jerson-awshero
     Description: Nombre de la instancia EC2.
   SecurityGroupId:
     Type: String
     Description: ID del grupo de seguridad por defecto de la VPC.
   LaunchTemplateName:
     Type: String
-    Default: lt-gabriel
+    Default: lt-jerson
     Description: Nombre del Launch Template para EC2.
   AutoScalingGroupName:
     Type: String
-    Default: asg-gabriel
+    Default: asg-jerson
     Description: Nombre del Auto Scaling Group.
   MinSize:
     Type: String
@@ -55,7 +55,7 @@ Parameters:
     Description: ID de la segunda subred pública.
   TagName:
     Type: String
-    Default: Web Server - Gabriel
+    Default: Web Server - jerson
     Description: Valor de la etiqueta Name para instancias EC2.
 
 Resources:
@@ -96,6 +96,22 @@ Resources:
       Tags:
         - Key: Name
           Value: !Ref InstanceName
+      UserData:
+        Fn::Base64: !Sub |
+          #!/bin/bash
+          yum update -y
+          yum install -y httpd php
+          systemctl enable httpd
+          systemctl start httpd
+          PUBLIC_IP=$(curl -s http://169.254.169.254/latest/meta-data/public-ipv4)
+          AZ=$(curl -s http://169.254.169.254/latest/meta-data/placement/availability-zone)
+          cat <<EOF > /var/www/html/index.php
+          <?php
+          echo "<h1>Instancia EC2 Apache + PHP</h1>";
+          echo "<p><b>IP Pública:</b> $PUBLIC_IP</p>";
+          echo "<p><b>Zona de disponibilidad:</b> $AZ</p>";
+          ?>
+          EOF
 
   Ec2LaunchTemplate:
     Type: AWS::EC2::LaunchTemplate
@@ -124,9 +140,9 @@ Resources:
       LaunchTemplate:
         LaunchTemplateId: !Ref Ec2LaunchTemplate
         Version: !GetAtt Ec2LaunchTemplate.LatestVersionNumber
-        MinSize: !Ref MinSize
-        MaxSize: !Ref MaxSize
-        DesiredCapacity: !Ref DesiredCapacity
+      MinSize: !Ref MinSize
+      MaxSize: !Ref MaxSize
+      DesiredCapacity: !Ref DesiredCapacity
       HealthCheckType: EC2
       HealthCheckGracePeriod: 300
       Tags:
